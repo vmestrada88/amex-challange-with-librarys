@@ -1,29 +1,23 @@
 const { http, HttpResponse, delay } = require('msw');
 const { setupServer } = require('msw/node');
-const user = require('./mocks/user.json');
+const usersFromFile = require('./mocks/user.json');
  
 let requestCount = 0
+
+// Create a userStore from the JSON file
 const userStore = {
-  users:{
-    "1" : {
-      userName: 'user1',
-      id: 1,
-      email: 'hello@gmail.com',
-      events: ['event-1', 'event-3']
-    },
-    "2" : {
-      userName: 'user2',
-      id: 2,
-      email: 'hello2@gmail.com',
-      events: ['event-2']
-    },
-    "3" : {
-      userName: 'user3',
-      id: 2,
-      email: 'hello3@gmail.com',
-      events: ['event-4']
-    }
-  },
+  users: usersFromFile.reduce((acc, user, index) => {
+    const userId = (index + 1).toString();
+    acc[userId] = {
+      userName: user.name,
+      id: userId,
+      email: `${user.name.toLowerCase().replace(/\s+/g, '.')}@example.com`,
+      language: user.language,
+      bio: user.bio,
+      events: index < 3 ? [`event-${index + 1}`] : []
+    };
+    return acc;
+  }, {}),
   addUser(user) {
     this.users[user.id] = user;
     return user;
@@ -35,7 +29,9 @@ const userStore = {
     return Object.values(this.users);
   },
   addEventTouUser(userId, eventId) {
-    this.users[userId].events.push(eventId);
+    if (this.users[userId]) {
+      this.users[userId].events.push(eventId);
+    }
   }
 }
 
@@ -99,9 +95,7 @@ const server = setupServer(
       const requestBody = await request.json()
       eventStore.addEvent(requestBody);
       userStore.addEventTouUser(requestBody.userId, requestBody.id)
-      return HttpResponse.json({
-        success: true
-      });
+      return HttpResponse.json(requestBody);
     } 
     // Then fail for the next 10 requests
     else {
@@ -116,6 +110,26 @@ const server = setupServer(
       },{
         status: 503,
       })
+    }
+  }),
+
+  // Add user endpoint so API can create users via http://event.com/addUser
+  http.post('http://event.com/addUser', async ({request}) => {
+    try {
+      const requestBody = await request.json();
+      const id = Date.now().toString();
+      const newUser = {
+        userName: requestBody.name || requestBody.userName || 'unknown',
+        id,
+        email: requestBody.email || `${(requestBody.name || id).toLowerCase().replace(/\s+/g, '.') }@example.com`,
+        language: requestBody.language || undefined,
+        bio: requestBody.bio || undefined,
+        events: [],
+      };
+      userStore.addUser(newUser);
+      return HttpResponse.json(newUser, { status: 201 });
+    } catch (err) {
+      return HttpResponse.json({ error: 'Invalid payload' }, { status: 400 });
     }
   }),
   http.get('http://event.com/getEvents', () => {

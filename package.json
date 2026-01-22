@@ -1,16 +1,40 @@
 {
   "name": "challenge-backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "services/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node services"
+    "test": "jest",
+    "start": "node services",
+    "dev": "nodemon services",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
-  "author": "",
+  "author": "Victor Estrada",
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "axios": "^1.13.2",
+    "dotenv": "^17.2.3",
     "fastify": "^4.28.0",
-    "msw": "^2.7.3"
+    "joi": "^18.0.2",
+    "msw": "^2.7.3",
+    "opossum": "^9.0.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.6",
+    "@babel/preset-env": "^7.28.6",
+    "babel-jest": "^30.2.0",
+    "eslint": "^9.39.2",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.5",
+    "jest": "^30.2.0",
+    "nodemon": "^3.1.11",
+    "prettier": "^3.8.1",
+    "supertest": "^7.2.2"
+  },
+  "jest": {
+    "transformIgnorePatterns": [
+      "node_modules/(?!msw|until-async)"
+    ]
   }
 }
